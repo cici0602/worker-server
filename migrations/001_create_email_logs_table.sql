@@ -1,12 +1,16 @@
 -- 创建邮件日志表
 CREATE TABLE IF NOT EXISTS email_logs (
-    id SERIAL PRIMARY KEY,
-    user_id INTEGER NOT NULL,
-    email VARCHAR(255) NOT NULL,
-    subject VARCHAR(255) NOT NULL,
+    id BIGSERIAL PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    email_type VARCHAR(50) NOT NULL,
+    recipient VARCHAR(255) NOT NULL,
+    subject VARCHAR(500) NOT NULL,
     content TEXT,
-    status SMALLINT NOT NULL DEFAULT 0 COMMENT '0=待发送, 1=发送成功, 2=发送失败',
+    status SMALLINT NOT NULL DEFAULT 0,
     error_message TEXT,
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    ip_address VARCHAR(45),
+    device_type VARCHAR(50),
     sent_at TIMESTAMP,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -14,6 +18,7 @@ CREATE TABLE IF NOT EXISTS email_logs (
 
 -- 创建索引
 CREATE INDEX idx_email_logs_user_id ON email_logs(user_id);
+CREATE INDEX idx_email_logs_email_type ON email_logs(email_type);
 CREATE INDEX idx_email_logs_status ON email_logs(status);
 CREATE INDEX idx_email_logs_created_at ON email_logs(created_at);
 

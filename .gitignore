@@ -54,4 +54,6 @@ temp/
 # Build output
 dist/
 
-/docs
+docs/
+
+copilot-instructions.md

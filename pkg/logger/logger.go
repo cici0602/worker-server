@@ -120,3 +120,8 @@ func With(fields ...zap.Field) *zap.Logger {
 func Named(name string) *zap.Logger {
 	return Log.Named(name)
 }
+
+// GetLogger 获取全局 Logger 实例
+func GetLogger() *zap.Logger {
+	return Log
+}

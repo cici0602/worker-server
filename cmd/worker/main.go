@@ -10,9 +10,15 @@ import (
 	"time"
 
 	"github.com/cici0602/worker-server/internal/config"
+	"github.com/cici0602/worker-server/internal/queue"
+	"github.com/cici0602/worker-server/internal/queue/handlers"
+	"github.com/cici0602/worker-server/internal/queue/middleware"
+	"github.com/cici0602/worker-server/internal/repository"
 	"github.com/cici0602/worker-server/pkg/database"
+	"github.com/cici0602/worker-server/pkg/email"
 	"github.com/cici0602/worker-server/pkg/logger"
 	"github.com/cici0602/worker-server/pkg/redis"
+	"github.com/hibiken/asynq"
 	"go.uber.org/zap"
 )
 
@@ -76,6 +82,56 @@ func main() {
 
 	logger.Info("All services connected successfully")
 
+	// 初始化 Repositories
+	repos := repository.NewRepositories(postgresDB.GetDB())
+	logger.Info("Repositories initialized")
+
+	// 创建邮件客户端
+	emailClient := email.NewClient(&email.Config{
+		SMTPHost: cfg.Email.SMTPHost,
+		SMTPPort: cfg.Email.SMTPPort,
+		Username: cfg.Email.Username,
+		Password: cfg.Email.Password,
+		From:     cfg.Email.From,
+	})
+	logger.Info("Email client created")
+
+	// 创建 Asynq Server
+	asynqServer := queue.NewAsynqServer(&queue.ServerConfig{
+		RedisClient: redisClient.GetClient(),
+		Concurrency: cfg.Server.Concurrency,
+	})
+	logger.Info("Asynq server created",
+		zap.Int("concurrency", cfg.Server.Concurrency))
+
+	// 创建 ServeMux
+	mux := asynq.NewServeMux()
+
+	// 注册任务日志中间件
+	taskLoggerMw := middleware.NewTaskLoggerMiddleware(repos, logger.GetLogger())
+	mux.Use(taskLoggerMw.Handle)
+	logger.Info("Task logger middleware registered")
+
+	// 注册所有 Handler
+	handlerRegistry := handlers.NewHandlerRegistry(
+		repos,
+		emailClient,
+		redisClient.GetClient(),
+		logger.GetLogger(),
+	)
+	handlerRegistry.RegisterAll(mux)
+	logger.Info("All handlers registered")
+
+	// 启动 Asynq Server (非阻塞)
+	go func() {
+		logger.Info("Starting Asynq server...")
+		if err := asynqServer.Run(mux); err != nil {
+			logger.Fatal("Failed to run Asynq server", zap.Error(err))
+		}
+	}()
+
+	logger.Info("Worker server started successfully")
+
 	// 等待系统信号
 	sigChan := make(chan os.Signal, 1)
 	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
@@ -89,8 +145,17 @@ func main() {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	// 这里后续会添加 Asynq Server 的关闭逻辑
-	_ = shutdownCtx
+	// 关闭 Asynq Server
+	logger.Info("Stopping Asynq server...")
+	asynqServer.Shutdown()
+
+	// 等待关闭完成或超时
+	select {
+	case <-shutdownCtx.Done():
+		logger.Warn("Shutdown timeout exceeded, forcing exit")
+	case <-time.After(100 * time.Millisecond):
+		logger.Info("Asynq server stopped")
+	}
 
 	logger.Info("Worker server stopped gracefully")
 }
