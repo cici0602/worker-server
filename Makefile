@@ -17,12 +17,18 @@ build:
 	@echo "Building $(APP_NAME)..."
 	@mkdir -p $(BIN_DIR)
 	@go build -o $(BIN_DIR)/$(APP_NAME) $(MAIN_PATH)
-	@echo "Build complete: $(BIN_DIR)/$(APP_NAME)"
+	@go build -o $(BIN_DIR)/test-client ./cmd/test/main.go
+	@echo "Build complete: $(BIN_DIR)/$(APP_NAME) and $(BIN_DIR)/test-client"
 
 ## run: 运行 Worker 服务
 run: build
 	@echo "Starting $(APP_NAME)..."
 	@./$(BIN_DIR)/$(APP_NAME) -config $(CONFIG_PATH)
+
+## test-task: 投递测试任务
+test-task: build
+	@echo "Enqueuing test task..."
+	@./$(BIN_DIR)/test-client -config $(CONFIG_PATH)
 
 ## test: 运行所有测试
 test:

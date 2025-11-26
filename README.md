@@ -14,7 +14,7 @@
 
 ```bash
 # 启动 PostgreSQL 和 Redis
-docker-compose up -d
+make docker-up
 
 # 查看服务状态
 docker-compose ps
@@ -30,26 +30,55 @@ docker exec -i worker-postgres psql -U postgres -d worker_db < migrations/001_cr
 docker exec -i worker-postgres psql -U postgres -d worker_db < migrations/002_create_task_logs_table.sql
 ```
 
-### 3. 编译项目
+### 3. 编译并启动项目
 
 ```bash
-# 编译 Worker Server
-go build -o bin/worker cmd/worker/main.go
+# 编译项目（包括 worker 和 test-client）
+make build
 
-# 编译测试客户端
-go build -o bin/test-client cmd/test/main.go
+# 启动 Worker Server
+make run
+
+# 或者直接运行
+./bin/worker-server -config configs/config.yaml
 ```
 
-### 4. 启动 Worker Server
+### 4. 投递测试任务
 
 ```bash
-./bin/worker
+# 使用 Makefile（推荐）
+make test-task
+
+# 或直接运行测试客户端
+./bin/test-client -config configs/config.yaml
 ```
 
-### 5. 投递测试任务
+### 5. 健康检查
 
 ```bash
-./bin/test-client
+# 综合健康检查
+curl http://localhost:8081/health
+
+# 存活检查
+curl http://localhost:8081/liveness
+
+# 就绪检查
+curl http://localhost:8081/readiness
+```
+
+---
+
+## 🔧 Makefile 命令
+
+```bash
+make help          # 显示帮助信息
+make build         # 编译项目
+make run           # 运行 Worker 服务
+make test-task     # 投递测试任务
+make test          # 运行所有测试
+make clean         # 清理编译产物
+make docker-up     # 启动 Docker 服务
+make docker-down   # 停止 Docker 服务
 ```
 
 ---
@@ -88,6 +117,34 @@ worker-server/
 - [任务规划文档](docs/task规划文档.md)
 - [阶段二完成报告](docs/阶段二完成报告.md)
 - [阶段三完成报告](docs/阶段三完成报告.md)
+- [阶段四五完成报告](docs/阶段四五完成报告.md) ✨ **NEW**
+
+---
+
+## ✨ 主要特性
+
+- ✅ 基于 Asynq 的异步任务处理
+- ✅ 支持任务优先级队列（critical/default/low）
+- ✅ 自动重试机制（指数退避策略）
+- ✅ 任务执行日志持久化
+- ✅ 邮件发送记录追踪
+- ✅ 幂等性控制（基于 Redis）
+- ✅ 健康检查端点（/health, /liveness, /readiness）
+- ✅ 优雅关闭机制
+- ✅ 结构化日志（Zap）
+- ✅ 完善的错误处理
+
+---
+
+## 🏗️ 技术栈
+
+- **编程语言**: Go 1.21+
+- **异步任务框架**: [Asynq](https://github.com/hibiken/asynq)
+- **数据库**: PostgreSQL 14+ (GORM)
+- **缓存**: Redis 8.0
+- **日志**: Zap
+- **邮件**: gomail
+- **配置**: Viper
 
 ---
 

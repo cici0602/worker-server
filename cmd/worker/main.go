@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/cici0602/worker-server/internal/config"
+	"github.com/cici0602/worker-server/internal/health"
 	"github.com/cici0602/worker-server/internal/queue"
 	"github.com/cici0602/worker-server/internal/queue/handlers"
 	"github.com/cici0602/worker-server/internal/queue/middleware"
@@ -122,6 +123,22 @@ func main() {
 	handlerRegistry.RegisterAll(mux)
 	logger.Info("All handlers registered")
 
+	// 创建健康检查服务器
+	healthServer := health.NewServer(&health.Config{
+		Port:     ":8081",
+		Postgres: postgresDB,
+		Redis:    redisClient,
+		Logger:   logger.GetLogger(),
+	})
+
+	// 启动健康检查服务器 (非阻塞)
+	go func() {
+		logger.Info("Starting health check server on :8081")
+		if err := healthServer.Start(); err != nil {
+			logger.Error("Health check server error", zap.Error(err))
+		}
+	}()
+
 	// 启动 Asynq Server (非阻塞)
 	go func() {
 		logger.Info("Starting Asynq server...")
@@ -144,6 +161,12 @@ func main() {
 	// 优雅关闭 (最多等待30秒)
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
+
+	// 关闭健康检查服务器
+	logger.Info("Stopping health check server...")
+	if err := healthServer.Shutdown(shutdownCtx); err != nil {
+		logger.Error("Failed to shutdown health check server", zap.Error(err))
+	}
 
 	// 关闭 Asynq Server
 	logger.Info("Stopping Asynq server...")
