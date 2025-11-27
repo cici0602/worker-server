@@ -23,11 +23,11 @@ redis:
   pool_size: 10
 
 email:
-  smtp_host: ""
-  smtp_port: 587
+  smtp_host: "127.0.0.1"
+  smtp_port: 1025
   username: ""
   password: ""
-  from: ""
+  from: "no-reply@worker-server.test"
 
 log:
   level: "debug"
