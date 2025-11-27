@@ -29,11 +29,12 @@ func TestCreateEmailLog(t *testing.T) {
 	repo := NewEmailLogRepository(db)
 
 	log := &model.EmailLog{
-		UserID:  1,
-		Email:   "test@example.com",
-		Subject: "Test Email",
-		Content: "This is a test email",
-		Status:  model.EmailStatusPending,
+		UserID:    1,
+		EmailType: "login",
+		Recipient: "test@example.com",
+		Subject:   "Test Email",
+		Content:   "This is a test email",
+		Status:    model.EmailStatusPending,
 	}
 
 	err := repo.CreateEmailLog(log)
@@ -52,10 +53,11 @@ func TestUpdateEmailLogStatus(t *testing.T) {
 
 	// 创建测试日志
 	log := &model.EmailLog{
-		UserID:  1,
-		Email:   "test@example.com",
-		Subject: "Test Email",
-		Status:  model.EmailStatusPending,
+		UserID:    1,
+		EmailType: "login",
+		Recipient: "test@example.com",
+		Subject:   "Test Email",
+		Status:    model.EmailStatusPending,
 	}
 	repo.CreateEmailLog(log)
 
@@ -88,10 +90,11 @@ func TestGetEmailLogByID(t *testing.T) {
 
 	// 创建测试日志
 	log := &model.EmailLog{
-		UserID:  1,
-		Email:   "test@example.com",
-		Subject: "Test Email",
-		Status:  model.EmailStatusPending,
+		UserID:    1,
+		EmailType: "login",
+		Recipient: "test@example.com",
+		Subject:   "Test Email",
+		Status:    model.EmailStatusPending,
 	}
 	repo.CreateEmailLog(log)
 
@@ -103,8 +106,8 @@ func TestGetEmailLogByID(t *testing.T) {
 	if !exists {
 		t.Error("Expected log to exist")
 	}
-	if found.Email != log.Email {
-		t.Errorf("Expected email %s, got %s", log.Email, found.Email)
+	if found.Recipient != log.Recipient {
+		t.Errorf("Expected recipient %s, got %s", log.Recipient, found.Recipient)
 	}
 
 	// 查询不存在的日志
@@ -124,10 +127,11 @@ func TestGetEmailLogsByUserID(t *testing.T) {
 	// 创建多个测试日志
 	for i := 0; i < 5; i++ {
 		log := &model.EmailLog{
-			UserID:  1,
-			Email:   "test@example.com",
-			Subject: "Test Email",
-			Status:  model.EmailStatusPending,
+			UserID:    1,
+			EmailType: "login",
+			Recipient: "test@example.com",
+			Subject:   "Test Email",
+			Status:    model.EmailStatusPending,
 		}
 		repo.CreateEmailLog(log)
 	}
@@ -162,7 +166,8 @@ func TestGetFailedEmailLogs(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		repo.CreateEmailLog(&model.EmailLog{
 			UserID:       1,
-			Email:        "test@example.com",
+			EmailType:    "login",
+			Recipient:    "test@example.com",
 			Subject:      "Failed Email",
 			Status:       model.EmailStatusFailed,
 			ErrorMessage: "SMTP error",
@@ -170,10 +175,11 @@ func TestGetFailedEmailLogs(t *testing.T) {
 	}
 	for i := 0; i < 2; i++ {
 		repo.CreateEmailLog(&model.EmailLog{
-			UserID:  1,
-			Email:   "test@example.com",
-			Subject: "Success Email",
-			Status:  model.EmailStatusSuccess,
+			UserID:    1,
+			EmailType: "login",
+			Recipient: "test@example.com",
+			Subject:   "Success Email",
+			Status:    model.EmailStatusSuccess,
 		})
 	}
 
