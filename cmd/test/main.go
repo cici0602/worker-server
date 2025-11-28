@@ -14,6 +14,9 @@ import (
 func main() {
 	// 解析命令行参数
 	configPath := flag.String("config", "configs/config.yaml", "path to config file")
+	userID := flag.Uint("user_id", 1001, "User ID")
+	email := flag.String("email", "test@example.com", "Email address")
+	loginTime := flag.String("login_time", "", "Login time (default: now)")
 	flag.Parse()
 
 	// 加载配置
@@ -31,11 +34,17 @@ func main() {
 
 	log.Println("Connected to Redis, creating test task...")
 
+	// 处理默认时间
+	lt := *loginTime
+	if lt == "" {
+		lt = time.Now().Format("2006-01-02 15:04:05")
+	}
+
 	// 创建测试登录邮件任务
 	payload := &queuetasks.SendLoginEmailPayload{
-		UserID:     1001,
-		Email:      "test@example.com",
-		LoginTime:  time.Now().Format("2006-01-02 15:04:05"),
+		UserID:     *userID,
+		Email:      *email,
+		LoginTime:  lt,
 		IPAddress:  "192.168.1.100",
 		DeviceType: "Desktop - Chrome",
 		Location:   "北京市海淀区",

@@ -20,6 +20,12 @@ build:
 	@go build -o $(BIN_DIR)/test-client ./cmd/test/main.go
 	@echo "Build complete: $(BIN_DIR)/$(APP_NAME) and $(BIN_DIR)/test-client"
 
+## build-test: 编译测试客户端
+build-test:
+	@echo "Building test-client..."
+	@go build -o $(BIN_DIR)/test-client ./cmd/test/main.go
+	@echo "Build complete: $(BIN_DIR)/test-client"
+
 ## run: 运行 Worker 服务
 run: build
 	@echo "Starting $(APP_NAME)..."

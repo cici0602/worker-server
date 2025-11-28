@@ -54,8 +54,8 @@ temp/
 # Build output
 dist/
 
-docs/
-
 .github/
 
 logs
+
+agent-docs

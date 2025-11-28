@@ -2,6 +2,14 @@
 
 基于 Asynq + Redis 的 Go 异步任务处理服务，实现邮件发送等后台任务的异步处理。
 
+## 📚 架构说明
+
+详细架构设计请参考 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
+
+- **分层架构**: 采用标准的 Go 项目布局，分离 `cmd` (入口), `internal` (业务), `pkg` (基础组件)。
+- **Worker/Client 分离**: 生产者与消费者解耦，通过 Redis 队列通信。
+- **技术栈**: Go, Redis 8.0, PostgreSQL + GORM, Docker。
+
 ## 🚀 快速开始
 
 ### 前置要求
@@ -66,6 +74,16 @@ curl http://localhost:8081/liveness
 curl http://localhost:8081/readiness
 ```
 
+### 6. 运行测试
+
+```bash
+# 运行单元测试
+make test
+
+# 运行带覆盖率报告的测试
+make test-cover
+```
+
 ---
 
 ## 🔧 Makefile 命令
@@ -111,16 +129,6 @@ worker-server/
 
 ---
 
-## 📚 文档
-
-- [开发需求文档](docs/开发需求文档.md)
-- [任务规划文档](docs/task规划文档.md)
-- [阶段二完成报告](docs/阶段二完成报告.md)
-- [阶段三完成报告](docs/阶段三完成报告.md)
-- [阶段四五完成报告](docs/阶段四五完成报告.md) ✨ **NEW**
-
----
-
 ## ✨ 主要特性
 
 - ✅ 基于 Asynq 的异步任务处理
@@ -147,7 +155,3 @@ worker-server/
 - **配置**: Viper
 
 ---
-
-## 📄 许可证
-
-MIT License
