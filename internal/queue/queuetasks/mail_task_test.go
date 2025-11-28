@@ -4,6 +4,9 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/hibiken/asynq"
 )
 
 func TestNewSendLoginEmailTask(t *testing.T) {
@@ -173,4 +176,65 @@ func TestSendLoginEmailPayload_JSONSerialization(t *testing.T) {
 	if decoded.UserID != payload.UserID {
 		t.Errorf("expected UserID %d, got %d", payload.UserID, decoded.UserID)
 	}
+}
+
+// TestNewSendLoginEmailTask_TaskOptions 验证任务的 MaxRetry 和 Timeout 配置
+// 需求文档要求: MaxRetry=3, Timeout=30s
+func TestNewSendLoginEmailTask_TaskOptions(t *testing.T) {
+	payload := &SendLoginEmailPayload{
+		UserID:     1001,
+		Email:      "test@example.com",
+		LoginTime:  "2025-01-01 12:00:00",
+		IPAddress:  "192.168.1.100",
+		DeviceType: "Desktop",
+		Location:   "Beijing",
+	}
+
+	task, err := NewSendLoginEmailTask(payload)
+	if err != nil {
+		t.Fatalf("NewSendLoginEmailTask failed: %v", err)
+	}
+
+	// 使用 asynq.Inspector 或通过创建任务时的选项来验证
+	// 由于 asynq.Task 不直接暴露这些选项，我们需要验证创建逻辑
+	// 这里我们通过入队到测试 Redis 来验证
+
+	// 创建测试用的 Redis 客户端
+	client := asynq.NewClient(asynq.RedisClientOpt{Addr: "127.0.0.1:36379"})
+	defer client.Close()
+
+	// 入队任务并获取任务信息
+	info, err := client.Enqueue(task, asynq.Queue("default"))
+	if err != nil {
+		t.Fatalf("failed to enqueue task: %v", err)
+	}
+
+	// 验证 MaxRetry = 3
+	expectedMaxRetry := 3
+	if info.MaxRetry != expectedMaxRetry {
+		t.Errorf("MaxRetry: expected %d, got %d", expectedMaxRetry, info.MaxRetry)
+	}
+
+	// 验证 Timeout = 30s
+	expectedTimeout := 30 * time.Second
+	if info.Timeout != expectedTimeout {
+		t.Errorf("Timeout: expected %v, got %v", expectedTimeout, info.Timeout)
+	}
+
+	// 验证 Queue = default
+	expectedQueue := "default"
+	if info.Queue != expectedQueue {
+		t.Errorf("Queue: expected %s, got %s", expectedQueue, info.Queue)
+	}
+
+	// 验证 TaskID 格式: login_email:{user_id}:{timestamp}
+	if !strings.HasPrefix(info.ID, "login_email:1001:") {
+		t.Errorf("TaskID format error: expected prefix 'login_email:1001:', got %s", info.ID)
+	}
+
+	t.Logf("✅ Task created with correct options:")
+	t.Logf("   TaskID: %s", info.ID)
+	t.Logf("   MaxRetry: %d", info.MaxRetry)
+	t.Logf("   Timeout: %v", info.Timeout)
+	t.Logf("   Queue: %s", info.Queue)
 }
