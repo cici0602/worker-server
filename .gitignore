@@ -56,4 +56,6 @@ dist/
 
 docs/
 
-copilot-instructions.md
+.github/
+
+logs
